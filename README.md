@@ -1,23 +1,31 @@
 # AI Data Storyteller
 
-Перетворює «сирі» таблиці (XLSX/CSV) на зв'язну історію з інсайтами.
-Ключовий принцип: **усі цифри рахує детермінований код (pandas), LLM лише пише
-наратив** — жодного числа у звіті, якого немає у даних.
+Перетворює «сирі» таблиці (XLSX/CSV) на зв'язну історію з інсайтами, графіками
+та рекомендаціями — за хвилину і без жодного вигаданого числа.
+
+**Ключовий принцип:** усі цифри рахує детермінований код (pandas) — статистики,
+тренди, викиди, кореляції. LLM (Ollama + Qwen) лише пише наратив навколо
+готових фактів, і кожне число у тексті проходить пост-перевірку: якщо моделі
+забажалося порахувати щось сама — retry, а після трьох спроб — шаблонний звіт.
+Якщо Ollama недоступний — застосунок усе одно видає звіт (fallback).
 
 Детальний план і обґрунтування рішень — у [PLAN.md](PLAN.md).
 
-## Статус реалізації
+## Що вміє (v0.2.0, MVP завершено)
 
-| Етап | Статус |
-|------|--------|
-| 1. Скелет (FastAPI + React + Vite + Tailwind) | ✅ |
-| 2. Парсер XLSX/CSV (кодування, типізація, чистка) | ✅ |
-| 3. Facts engine (детермінований EDA) | ✅ |
-| 4. LLM-контракт (Ollama, JSON, retry) | ✅ |
-| 5. `/api/analyze` (конвеєр + полінг) | ⬜ |
-| 6. Графіки (plotly) | ⬜ |
-| 7. Фронтенд-дашборд | частково (upload + preview) |
-| 8–9. Брудне тестування, деплой | ⬜ |
+- **Парсинг «брудних» файлів**: cp1251/UTF-8/BOM, десяткова кома, дати
+  «dd.mm.yyyy», титульні рядки у xlsx, сніфінг роздільника (`;`/`,`/таб);
+  дублікати й пропуски фіксуються, а не видаляються мовчки.
+- **Детермінований EDA**: статистики колонок, місячні час series з темпами
+  зростання, кореляції Пірсона |r|>0.7, топ/анти-групи, викиди IQR,
+  рейтинг головних колонок кодом.
+- **AI-наратив з гарантіями**: JSON-режим Ollama, Pydantic-валідація,
+  retry з фідбеком у промпті, пост-перевірка чисел (заокруглення, коми,
+  пробіли-тисячі), fallback-шаблон з правильною українською множиною.
+- **Графіки plotly**: лінії динаміки, bar топ-10, scatter за кореляцією,
+  гістограма — обираються кодом за типами даних.
+- **Дашборд**: KPI, executive summary, графіки, секції аналізу, рекомендації,
+  таблиця вихідних даних; прогрес аналізу зі стадіями; deep-link `/?task=<id>`.
 
 ## Швидкий старт (розробка)
 
@@ -26,18 +34,16 @@
 ```bash
 # бекенд
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -r backend/requirements.txt   # Windows (Git Bash)
+.venv/Scripts/python -m pip install -r backend/requirements.txt
 cd backend && ../.venv/Scripts/python -m uvicorn app.main:app --port 8000
 
 # фронтенд (другий термінал)
-cd frontend
-npm install
-npm run dev -- --port 5174
+cd frontend && npm install && npm run dev -- --port 5174
 ```
 
-Фронтенд: http://localhost:5174 (проксі `/api` → `localhost:8000`).
+Інтерфейс: http://localhost:5174 (проксі `/api` → `localhost:8000`).
 
-Тести бекенда:
+Тести бекенда (LLL замокано, Ollama не потрібен):
 
 ```bash
 cd backend && ../.venv/Scripts/python -m pytest -q
@@ -48,43 +54,59 @@ cd backend && ../.venv/Scripts/python -m pytest -q
 ```bash
 docker compose up -d --build
 # модель для LLM (першим запуском, ~5 ГБ):
-docker compose exec ollama ollama pull qwen2.5:7b-instruct-q4_K_M
+docker compose exec ollama ollama pull qwen2.5:7b
 ```
 
 Інтерфейс: http://localhost:3000
 
-## Вимоги до заліза (для локального LLM)
+## Вимоги до заліза (локальний LLM)
 
-| Модель | RAM | Диск |
-|--------|-----|------|
-| qwen2.5:7b-instruct-q4_K_M | ~8 ГБ | ~5 ГБ |
-| qwen2.5:3b-instruct-q4_K_M (fallback) | ~6 ГБ | ~2 ГБ |
+| Модель | RAM | Диск | Швидкість аналізу* |
+|--------|-----|------|--------------------|
+| qwen2.5:7b | ~8 ГБ | ~5 ГБ | 3–8 хв (CPU) / 20–60 с (GPU) |
+| qwen2.5:3b (fallback) | ~6 ГБ | ~2 ГБ | 1–3 хв (CPU) |
 
-Модель і URL Ollama міняються змінними `APP_OLLAMA_MODEL` / `APP_OLLAMA_URL`.
+\* на i5-8365U (4 ядра, без GPU) повний конвеєр з 7B — ~7 хв; парсинг+facts+графіки
+без LLM — до 10 с. Модель і URL: `APP_OLLAMA_MODEL` / `APP_OLLAMA_URL`.
 
 ## API
 
-| Метод | Шлях | Статус |
-|-------|------|--------|
-| GET | `/api/health` | робочий |
-| POST | `/api/upload` — парсинг + preview + facts (статистики, кореляції, викиди, топ-групи, часові ряди) | робочий |
-| POST | `/api/analyze` | етап 5 (конвеєр facts → LLM → звіт у фоновій задачі) |
-| GET | `/api/status/{task_id}` | етап 5 |
-
-Етап 4 (LLM-контракт) реалізовано і протестовано з моками; живий smoke-тест:
-`PYTHONPATH=. python tests/smoke_live_llm.py sales_cp1251.csv qwen2.5:7b 420`
-(потребує локального Ollama; на CPU 7B-модель відповідає 1–5 хв — це залізо, не код).
+| Метод | Шлях | Опис |
+|-------|------|------|
+| GET | `/api/health` | перевірка життєздатності |
+| POST | `/api/upload` | парсинг + preview + facts (без LLM) |
+| POST | `/api/analyze` | 202 + `task_id`; фоновий конвеєр parse → facts → charts → LLM → звіт |
+| GET | `/api/status/{task_id}` | полінг: статус, стадія, elapsed |
+| GET | `/api/report/{task_id}` | повний звіт: facts, narrative, charts, preview, llm_meta |
 
 Підтримувані формати: `.csv`, `.tsv`, `.xlsx` (до 50 МБ, 500k рядків, 200 колонок).
-Автодетекція кодування (cp1251/UTF-8/BOM), десяткова кома, дати «dd.mm.yyyy».
+Звіти зберігаються на диск і доступні після перезапуску сервера.
+
+## Архітектура рішень, якими пишемось
+
+- **Жодного числа від LLM**: verify_numbers зіставляє кожне число тексту
+  з facts (з допуском заокруглення) — на живому тесті зловив вигадане 270200.
+- **Retry з фідбеком**: помилка валідації/чисел потрапляє в наступний промпт.
+- **Fallback завжди**: Ollama недоступний / модель не знайдена / 3 невдачі —
+  користувач усе одно отримує звіт.
+- **110 тестів** на трьох навмисно «брудних» fixtures (cp1251, xlsx-титульники,
+  BOM з від'ємними числами), LLM повністю замокано.
 
 ## Структура
 
 ```
 backend/app/
-  api/      routes.py (ендпоінти), schemas.py (Pydantic)
-  core/     parser.py (етап 2), facts.py (етап 3), llm.py (етап 4),
-            narrative.py (етап 4), charts.py (етап 6)
-backend/tests/   pytest + 3 «брудні» fixtures (cp1251, xlsx-титульники, BOM)
-frontend/src/    components/ (Uploader, DataPreview)
+  api/        routes.py, schemas.py
+  core/       parser.py, facts.py, llm.py, narrative.py, charts.py
+  services/   storyteller.py (конвеєр аналізу)
+  tasks.py    реєстр фонових задач
+backend/tests/   pytest + fixtures + smoke_live_llm.py (живий Ollama)
+frontend/src/    App.jsx, components/ (Uploader, AnalysisProgress, ReportView, DataPreview)
 ```
+
+## Roadmap (v2)
+
+- Історія аналізів (SQLite) і список звітів на головній
+- Чат з даними у пісочниці (окремий контейнер, без мережі)
+- Експорт у PDF/PPTX, імпорт з Google Sheets
+- Перемикач мови UA/EN на рівні промпту

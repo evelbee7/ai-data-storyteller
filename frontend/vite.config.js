@@ -10,4 +10,14 @@ export default defineConfig({
       '/api': 'http://localhost:8000',
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // plotly.js важкий (~4 МБ) — окремий чанк, вантажиться лише на екрані звіту
+        manualChunks(id) {
+          if (id.includes('plotly')) return 'plotly'
+        },
+      },
+    },
+  },
 })

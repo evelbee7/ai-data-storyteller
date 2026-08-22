@@ -157,6 +157,20 @@ class TestAnalyzeFlow:
         resp = client.post("/api/analyze", files={"file": ("empty.csv", b"", "text/csv")})
         assert resp.status_code == 422
 
+    def test_elapsed_freezes_after_done(self):
+        import time as _time
+
+        data = (FIXTURES / "sales_cp1251.csv").read_bytes()
+        task_id = client.post(
+            "/api/analyze", files={"file": ("sales_cp1251.csv", data, "text/csv")}
+        ).json()["task_id"]
+
+        first = client.get(f"/api/status/{task_id}").json()
+        _time.sleep(0.05)
+        second = client.get(f"/api/status/{task_id}").json()
+        assert first["status"] == "done"
+        assert first["elapsed_s"] == second["elapsed_s"]  # після done не росте
+
     def test_unknown_task_status_404(self):
         assert client.get("/api/status/deadbeef").status_code == 404
 

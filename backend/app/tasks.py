@@ -31,18 +31,23 @@ class TaskState:
     message: str | None = None
     error: str | None = None
     started_monotonic: float = field(default_factory=time.monotonic)
+    finished_elapsed: float | None = None
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds")
     )
 
     def to_public(self) -> dict:
+        if self.finished_elapsed is not None:
+            elapsed = self.finished_elapsed
+        else:
+            elapsed = round(time.monotonic() - self.started_monotonic, 1)
         return {
             "task_id": self.task_id,
             "filename": self.filename,
             "status": self.status,
             "stage": self.stage,
             "message": self.error or self.message,
-            "elapsed_s": round(time.monotonic() - self.started_monotonic, 1),
+            "elapsed_s": elapsed,
             "created_at": self.created_at,
         }
 
@@ -65,6 +70,9 @@ def update(task_id: str, **fields) -> None:
             return
         for name, value in fields.items():
             setattr(state, name, value)
+        if fields.get("status") in ("done", "error"):
+            # фіксуємо тривалість: після завершення elapsed не росте
+            state.finished_elapsed = round(time.monotonic() - state.started_monotonic, 1)
 
 
 def get(task_id: str) -> TaskState | None:

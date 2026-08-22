@@ -16,10 +16,10 @@ class Settings(BaseSettings):
     # Зберігання завантажених файлів і звітів
     storage_dir: Path = Path("storage")
 
-    # LLM (етап 4). На CPU 7B-модель генерує наратив 2-6 хв, тому таймаут щедрий
+    # LLM (етап 4). На CPU 7B-модель генерує наратив 4-7 хв, тому таймаут щедрий
     ollama_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
-    llm_timeout_s: int = 240
+    ollama_model: str = "qwen2.5:7b"
+    llm_timeout_s: int = 600
     llm_temperature: float = 0.3
     llm_max_retries: int = 3
     # український наратив не вміщається у менше (700 обрізало JSON на живому тесті)
