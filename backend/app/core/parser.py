@@ -144,6 +144,11 @@ def _extension(filename: str) -> str:
     return ""
 
 
+def extension_of(filename: str) -> str:
+    """Публічний доступ до розширення файлу (для перевірки до запуску задачі)."""
+    return _extension(filename)
+
+
 def detect_encoding(data: bytes) -> str:
     if data.startswith(codecs.BOM_UTF8):
         return "utf-8-sig"

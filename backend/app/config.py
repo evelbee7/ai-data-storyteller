@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     llm_timeout_s: int = 240
     llm_temperature: float = 0.3
     llm_max_retries: int = 3
+    # український наратив не вміщається у менше (700 обрізало JSON на живому тесті)
+    llm_num_predict: int = 1200
 
 
 @lru_cache

@@ -46,3 +46,19 @@ class UploadResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     version: str
+
+
+class AnalyzeAccepted(BaseModel):
+    task_id: str
+    status: str = "queued"
+    status_url: str
+
+
+class TaskStatusResponse(BaseModel):
+    task_id: str
+    filename: str | None = None
+    status: str
+    stage: str | None = None
+    message: str | None = None
+    elapsed_s: float | None = None
+    created_at: str | None = None
