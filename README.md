@@ -12,7 +12,7 @@
 |------|--------|
 | 1. Скелет (FastAPI + React + Vite + Tailwind) | ✅ |
 | 2. Парсер XLSX/CSV (кодування, типізація, чистка) | ✅ |
-| 3. Facts engine (детермінований EDA) | ⬜ |
+| 3. Facts engine (детермінований EDA) | ✅ |
 | 4. LLM-контракт (Ollama, JSON, retry) | ⬜ |
 | 5. `/api/analyze` (конвеєр + полінг) | ⬜ |
 | 6. Графіки (plotly) | ⬜ |
@@ -67,7 +67,7 @@ docker compose exec ollama ollama pull qwen2.5:7b-instruct-q4_K_M
 | Метод | Шлях | Статус |
 |-------|------|--------|
 | GET | `/api/health` | робочий |
-| POST | `/api/upload` — парсинг + preview (100 рядків, типи колонок, попередження) | робочий |
+| POST | `/api/upload` — парсинг + preview + facts (статистики, кореляції, викиди, топ-групи, часові ряди) | робочий |
 | POST | `/api/analyze` | етап 5 |
 | GET | `/api/status/{task_id}` | етап 5 |
 

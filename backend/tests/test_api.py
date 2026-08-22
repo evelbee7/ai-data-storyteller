@@ -57,6 +57,18 @@ def test_upload_empty_returns_422():
     assert resp.status_code == 422
 
 
+def test_upload_includes_facts():
+    data = (FIXTURES / "finance_utf8bom.csv").read_bytes()
+    resp = client.post(
+        "/api/upload", files={"file": ("finance_utf8bom.csv", data, "text/csv")}
+    )
+    assert resp.status_code == 200
+    facts = resp.json()["facts"]
+    assert facts["schema"]["n_rows"] == 12
+    assert facts["timeseries"]["time_column"] == "Дата"
+    assert facts["top_columns"]
+
+
 def test_analyze_and_status_are_stage5_stubs():
     assert client.post("/api/analyze").status_code == 501
     assert client.get("/api/status/abc").status_code == 501

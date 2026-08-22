@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app import __version__
 from app.api.schemas import HealthResponse, UploadResponse
 from app.config import Settings, get_settings
+from app.core.facts import compute_facts
 from app.core.parser import ParseLimits, ParsingError, parse_table
 
 router = APIRouter(prefix="/api", tags=["api"])
@@ -35,7 +36,8 @@ async def upload(
     except ParsingError as exc:
         raise HTTPException(422, str(exc)) from exc
 
-    return UploadResponse.from_table(table, preview_rows=settings.preview_rows)
+    facts = compute_facts(table).to_dict()
+    return UploadResponse.from_table(table, preview_rows=settings.preview_rows, facts=facts)
 
 
 @router.post("/analyze")

@@ -24,9 +24,12 @@ class UploadResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     columns: list[ColumnOut]
     preview: list[dict]
+    facts: dict = Field(default_factory=dict)
 
     @classmethod
-    def from_table(cls, table: ParsedTable, preview_rows: int) -> UploadResponse:
+    def from_table(
+        cls, table: ParsedTable, preview_rows: int, facts: dict | None = None
+    ) -> UploadResponse:
         return cls(
             filename=table.filename,
             encoding=table.encoding,
@@ -36,6 +39,7 @@ class UploadResponse(BaseModel):
             warnings=table.warnings,
             columns=[ColumnOut(**vars(c)) for c in table.columns],
             preview=table.preview(preview_rows),
+            facts=facts or {},
         )
 
 
