@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      APP_OLLAMA_URL: http://ollama:11434
+      APP_OLLAMA_MODEL: qwen2.5:7b-instruct-q4_K_M
+    ports:
+      - "8000:8000"
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      - ollama
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  # Першим запуском: docker compose exec ollama ollama pull qwen2.5:7b-instruct-q4_K_M
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  storage:
+  ollama:
