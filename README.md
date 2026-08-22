@@ -13,7 +13,7 @@
 | 1. Скелет (FastAPI + React + Vite + Tailwind) | ✅ |
 | 2. Парсер XLSX/CSV (кодування, типізація, чистка) | ✅ |
 | 3. Facts engine (детермінований EDA) | ✅ |
-| 4. LLM-контракт (Ollama, JSON, retry) | ⬜ |
+| 4. LLM-контракт (Ollama, JSON, retry) | ✅ |
 | 5. `/api/analyze` (конвеєр + полінг) | ⬜ |
 | 6. Графіки (plotly) | ⬜ |
 | 7. Фронтенд-дашборд | частково (upload + preview) |
@@ -68,8 +68,12 @@ docker compose exec ollama ollama pull qwen2.5:7b-instruct-q4_K_M
 |-------|------|--------|
 | GET | `/api/health` | робочий |
 | POST | `/api/upload` — парсинг + preview + facts (статистики, кореляції, викиди, топ-групи, часові ряди) | робочий |
-| POST | `/api/analyze` | етап 5 |
+| POST | `/api/analyze` | етап 5 (конвеєр facts → LLM → звіт у фоновій задачі) |
 | GET | `/api/status/{task_id}` | етап 5 |
+
+Етап 4 (LLM-контракт) реалізовано і протестовано з моками; живий smoke-тест:
+`PYTHONPATH=. python tests/smoke_live_llm.py sales_cp1251.csv qwen2.5:7b 420`
+(потребує локального Ollama; на CPU 7B-модель відповідає 1–5 хв — це залізо, не код).
 
 Підтримувані формати: `.csv`, `.tsv`, `.xlsx` (до 50 МБ, 500k рядків, 200 колонок).
 Автодетекція кодування (cp1251/UTF-8/BOM), десяткова кома, дати «dd.mm.yyyy».

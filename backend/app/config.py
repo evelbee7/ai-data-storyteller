@@ -16,10 +16,10 @@ class Settings(BaseSettings):
     # Зберігання завантажених файлів і звітів
     storage_dir: Path = Path("storage")
 
-    # LLM (етап 4)
+    # LLM (етап 4). На CPU 7B-модель генерує наратив 2-6 хв, тому таймаут щедрий
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
-    llm_timeout_s: int = 120
+    llm_timeout_s: int = 240
     llm_temperature: float = 0.3
     llm_max_retries: int = 3
 
