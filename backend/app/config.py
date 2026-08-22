@@ -1,0 +1,29 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env")
+
+    # Ліміти парсингу (розділ 4.1 плану)
+    max_rows: int = 500_000
+    max_columns: int = 200
+    preview_rows: int = 100
+    max_upload_mb: int = 50
+
+    # Зберігання завантажених файлів і звітів
+    storage_dir: Path = Path("storage")
+
+    # LLM (етап 4)
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
+    llm_timeout_s: int = 120
+    llm_temperature: float = 0.3
+    llm_max_retries: int = 3
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
