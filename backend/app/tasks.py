@@ -55,9 +55,27 @@ class TaskState:
 _REGISTRY: dict[str, TaskState] = {}
 _LOCK = threading.Lock()
 
+# Completed tasks older than this are evicted from memory (reports remain on disk)
+_TTL_SECONDS = 3600
+
+
+def _evict_stale() -> None:
+    """Remove finished tasks older than _TTL_SECONDS. Must be called under _LOCK."""
+    now = time.monotonic()
+    stale = [
+        tid
+        for tid, s in _REGISTRY.items()
+        if s.status in ("done", "error")
+        and s.finished_elapsed is not None
+        and (now - s.started_monotonic - s.finished_elapsed) > _TTL_SECONDS
+    ]
+    for tid in stale:
+        del _REGISTRY[tid]
+
 
 def register(task_id: str, filename: str) -> TaskState:
     with _LOCK:
+        _evict_stale()
         state = TaskState(task_id=task_id, filename=filename)
         _REGISTRY[task_id] = state
         return state

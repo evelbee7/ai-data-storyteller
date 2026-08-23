@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # український наратив не вміщається у менше (700 обрізало JSON на живому тесті)
     llm_num_predict: int = 1200
 
+    # Allowed CORS origins (comma-separated; override for production)
+    allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+
 
 @lru_cache
 def get_settings() -> Settings:
